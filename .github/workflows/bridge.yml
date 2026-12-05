@@ -1,0 +1,23 @@
+name: Bridge release
+# পুরনো (ভুল নামের) অ্যাপ এই রিপো থেকে আপডেট খোঁজে। এখানে নতুন রিপোর সর্বশেষ APK পুরনো ফাইলনামে রাখা হয়,
+# যাতে পুরনো অ্যাপ একবার নতুনটায় আপডেট হয়। এরপর থেকে নতুন অ্যাপ সরাসরি masnoon-point থেকে আপডেট নেয়।
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NEW: alamgirabdullahgh/masnoon-point
+    steps:
+      - name: Copy latest APK from the new repo under the old file name
+        run: |
+          TAG=$(gh release view -R "$NEW" --json tagName -q .tagName)
+          echo "latest tag in new repo: $TAG"
+          gh release download "$TAG" -R "$NEW" -p "Masnoon-Point.apk" -O Masnun-Ruqyah.apk
+          gh release delete "$TAG" -R "${{ github.repository }}" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" Masnun-Ruqyah.apk -R "${{ github.repository }}" --target main --title "Bridge $TAG" --notes "সেতু: এই ফাইলটি আসলে নতুন Masnoon Point অ্যাপ। পুরনো অ্যাপ একবার এটা নামিয়ে ইনস্টল করলে এরপর থেকে নতুন রিপো (masnoon-point) থেকে আপডেট পাবে।" --latest
